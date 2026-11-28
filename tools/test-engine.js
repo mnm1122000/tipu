@@ -49,9 +49,29 @@ ok(bulletsFor({ bullets: 'auto' }, 7) === 2 && bulletsFor({ bullets: 'auto' }, 6
     let t = 0; while (s.phase === 'reveal') { t += 100; g.tick(t); }
     s.phase = 'play'; s.gun = null;
   };
-  call(true); call(true); ok(a.bullets === 2, 'two lies: no change');
-  call(true); ok(a.bullets === 3 && a.caught === 0, 'third lie: +1 bullet');
-  call(false); call(false); call(false); ok(a.bullets === 2 && a.honest === 0, 'three truths: -1 bullet');
+  // a lie is caught: the caller unloads a bullet, and the liar's bullets don't move until they shoot
+  const caller = () => g.p(s.order ? s.order[(s.order.indexOf('a') + 1) % s.order.length] : 'b');
+  const before = { a: a.bullets, b: g.p('b').bullets, c: g.p('c').bullets };
+  call(true);
+  ok(a.bullets === before.a, 'caught liar: no bullet change before the shot');
+  ok(g.p('b').bullets + g.p('c').bullets === before.b + before.c - 1, 'catching a liar: caller -1 bullet');
+  // the caller can't go below 1
+  for (const id of ['b', 'c']) g.p(id).bullets = 1;
+  call(true); ok(g.p('b').bullets === 1 && g.p('c').bullets === 1, 'catching a liar: never below 1');
+}
+
+// the gun heats up: a survived pull loads +1 bullet (up to 5); a death doesn't
+{
+  const g = Game.create('T', { id: 'a', name: 'A' });
+  g.addPlayer({ id: 'b', name: 'B' }); g.addPlayer({ id: 'c', name: 'C' });
+  g.s.settings.timer = 0; g.s.settings.bullets = 1; g.start(0);
+  const s = g.s, a = g.p('a');
+  const pull = (live) => { s.phase = 'gun'; a.live = live; s.gun = { shooters: ['a'], done: {}, until: 1e12 }; g.handle('a', { type: 'fire' }, 0); };
+  pull(false); ok(a.alive && a.bullets === 2, 'survived: +1 bullet');
+  pull(false); pull(false); pull(false); ok(a.bullets === 5, 'heats up to 5');
+  pull(false); ok(a.bullets === 5, 'capped at 5');
+  const b0 = g.p('b'); b0.bullets = 3; s.phase = 'gun'; b0.live = true; s.gun = { shooters: ['b'], done: {}, until: 1e12 }; g.handle('b', { type: 'fire' }, 0);
+  ok(!b0.alive && b0.bullets === 3, 'dead: no change');
 }
 
 // bets with stakes: wrong read +1 bullet, 2 right reads -1 bullet, pass is safe
@@ -78,7 +98,7 @@ ok(bulletsFor({ bullets: 'auto' }, 7) === 2 && bulletsFor({ bullets: 'auto' }, 6
   ok(who('d') === 1, 'two right reads: -1 bullet');
 }
 
-// classic mode: only the next player calls, no bets, bullets never move, no twists, no devil
+// classic mode: only the next player calls, no bets, no twists, no devil
 {
   const g = Game.create('T', { id: 'a', name: 'A' });
   for (const id of ['b', 'c', 'd']) g.addPlayer({ id, name: id, outfit: 3, gun: 'gold' });

@@ -1,5 +1,5 @@
 // TIPU! — app: screens, host loop, client flow, table animations, the reveal and the gun.
-import { Game, MIN_PLAYERS, MAX_PLAYERS, RANK_NAME, RANK_PLURAL, TIMERS, FLIP_MS, BET_MS, oddsNext, deckMix, HAND, TWISTS, STREAK, handSize, hiddenSize } from './engine.js?v=7';
+import { Game, MIN_PLAYERS, MAX_PLAYERS, RANK_NAME, RANK_PLURAL, TIMERS, FLIP_MS, BET_MS, oddsNext, deckMix, HAND, TWISTS, STREAK, handSize, hiddenSize } from './engine.js?v=8';
 import { openIdle } from './idle.js?v=7';
 import { openCrop } from './crop.js?v=8';
 import { showSplash, startHomeFx, cylSVG, homeBgHTML, titleHTML } from './home.js?v=7';
@@ -558,7 +558,9 @@ function onFx(e) {
       const up = e.delta > 0;
       sfx.play(up ? 'cock' : 'relief');
       vibrate(up ? [60, 40, 60] : 40);
-      stamp(`${up ? '+1 BULLET' : '−1 BULLET'}<small>${esc(NameOf(e.pid))} ${e.why === 'caught' ? `got caught lying ${STREAK}×` : `told the truth ${STREAK}× when called`} · now ${e.bullets} in 6</small>`, up ? 'lie' : 'truth', 2600);
+      const why = e.why === 'survived' ? 'survived the click, the gun heats up' : e.why === 'caught-liar' ? 'caught a liar' : e.why === 'caught' ? `got caught lying ${STREAK}×` : `told the truth ${STREAK}× when called`;
+      const show = () => stamp(`${up ? '+1 BULLET' : '−1 BULLET'}<small>${esc(NameOf(e.pid))} ${why} · now ${e.bullets} in 6</small>`, up ? 'lie' : 'truth', 2600);
+      if (e.why === 'survived') setTimeout(show, 2300); else show(); // let the *click* sink in first
       break;
     }
     case 'idle': if (e.pid !== App.me && P(e.pid)) toast(`👻🍾 ${P(e.pid).name} shot ${e.score} bottles`, 2000); break;
@@ -872,7 +874,7 @@ function rLobby(v) {
     </div>${DEV && host ? '<button class="btn ghost block sm" data-act="addBot">+ Add bot</button>' : ''}</div>
     <button class="btn block wr-lobby" data-act="wardrobe">👔 Wardrobe · ${esc(OUTFITS[App.profile.outfit].name)} · ${esc(GUNS[App.profile.gun].name)}</button>
     <div class="panel"><h3>Game mode</h3>
-      <div class="modes">${[['classic', '🎩', 'Classic', 'Only the next player can call TIPU!. No twists, no bets, no Devil, bullets never change. Pure lying.'],
+      <div class="modes">${[['classic', '🎩', 'Classic', 'Only the next player can call TIPU!. No twists, no bets, no Devil. Pure lying.'],
         ['party', '🎉', 'Party', 'Classic + round twists, bets with bullet stakes, bullets move with your record. Devil optional.'],
         ['chaos', '🔥', 'Chaos', 'Party, but <b>anyone</b> at the table can shout TIPU! on any play, any time.']].map(([k, ic, nm, d]) =>
         `<div class="mode ${mode === k ? 'on' : ''} ${host ? '' : 'disabled'}" data-act="mode" data-v="${k}"><div class="mi">${ic}</div><div><b>${nm}</b><div class="small">${d}</div></div></div>`).join('')}</div>
@@ -956,7 +958,7 @@ function infoBarHTML(v) {
   const parts = [['K', m.K], ['Q', m.Q], ['A', m.A], ['J', m.J], ['D', m.D]].filter(([, n]) => n > 0)
     .map(([r, n]) => `<span class="ib-c r-${r} ${r === v.table ? 'tb' : ''}"><b>${r === 'J' ? '★' : r === 'D' ? '☠' : r}</b>${n}</span>`).join('');
   const tw = v.twist ? `<span class="ib-tw">${TWISTS[v.twist].icon} ${esc(TWISTS[v.twist].name)}</span>` : '';
-  const gun = me && me.alive ? `<span class="ib-gun" title="your gun">🔫${me.bullets}/6 · 😇${me.honest}/${STREAK} · 🤥${me.caught}/${STREAK}</span>` : '';
+  const gun = me && me.alive ? `<span class="ib-gun" title="your gun: bullets in 6">🔫${me.bullets}/6</span>` : '';
   return `<div class="infobar" data-act="intro">${parts}${v.hidden ? `<span class="ib-hid" title="never dealt this round">🂠${v.hidden} hidden</span>` : ''}<span class="ib-dir">${v.dir === -1 ? '↺' : '↻'}</span>${tw}${gun}</div>`;
 }
 function dirRingSVG(v) {
@@ -1182,7 +1184,7 @@ function rulesHTML() {
     <h4>Your turn</h4><ul><li>Put down <b>1 to 3 cards face down</b>, claiming they are all the table card. Jokers count as the table card. You may lie.</li><li>Or, if someone played before you, shout <b>TIPU!</b> (liar).</li><li>Out of cards? You're skipped. If everyone else is empty, the next player <b>must</b> call TIPU!</li></ul>
     <h4>TIPU!</h4><ul><li>The cards are turned over. If <b>any</b> card isn't the table card or a Joker, the liar takes the gun. If they were all true, the <b>caller</b> takes the gun.</li><li>Before the reveal, everyone else bets <b>LIE</b>, <b>TRUTH</b> or <b>PASS</b>. If you're alive it's for real: a <b>wrong read loads +1 bullet</b>, every <b>2 right reads remove 1</b>, PASS is safe. Ghosts 👻 bet for glory. The sharpest reader gets an award at the end.</li></ul>
     <h4>The gun</h4><ul><li>You start with <b>1 bullet</b> (2 when 7+ players start, on Auto). Every pull is a fresh spin: <b>bullets in 6</b> chance, every time.</li><li>You see your bullets in the cylinder and can move them around, then load the gun. Swipe across the cylinder to spin it, drag the hammer back if you like, then press the trigger and pull.</li></ul>
-    <h4>Bullets move</h4><ul><li>😇 Called a liar while telling the truth <b>${STREAK} times</b>: <b>−1 bullet</b> (never below 1).</li><li>🤥 Caught lying <b>${STREAK} times</b>: <b>+1 bullet</b> (up to 5).</li></ul>
+    <h4>Bullets move</h4><ul><li>🔥 <b>The gun heats up:</b> survive a pull (<i>click</i>) and you load <b>+1 bullet</b> for next time (up to 5 in 6).</li><li>🎯 Catch a liar with TIPU!: <b>−1 bullet</b> (never below 1).</li></ul>
     <h4>🌀 Round twists</h4><ul><li>From round 2, some rounds get a twist: <b>↺ Counter-clockwise</b> (turns go the other way), <b>📢 Anyone can call</b> (anyone can shout TIPU! on the last play), <b>🚫 No Jokers</b>.</li></ul>
     <h4>😈 Devil card (optional)</h4><ul><li>One Devil card in the deck. It counts as true and must be played alone. If someone calls TIPU! on it, <b>everyone else</b> pulls their trigger.</li></ul>
     <h4>Dead?</h4><ul><li>You're a ghost: keep betting, and shoot bottles in the back room while you wait.</li></ul>

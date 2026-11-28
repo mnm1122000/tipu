@@ -9,8 +9,8 @@ A bluffing card game for 2–10 players in the same room. Each player uses their
 
 ## Game modes (host picks in the lobby)
 
-- **🎩 Classic:** as simple as it gets. Only the next player can call TIPU!. No twists, no bets, no Devil, bullets never change.
-- **🎉 Party:** Classic plus round twists, bets with bullet stakes, and bullets that move with your record. Devil card optional.
+- **🎩 Classic:** as simple as it gets. Only the next player can call TIPU!. No twists, no bets, no Devil.
+- **🎉 Party:** Classic plus round twists and bets with bullet stakes. Devil card optional.
 - **🔥 Chaos:** Party, but **anyone** at the table can shout TIPU! on any play, at any time.
 
 ## Wardrobe
@@ -40,8 +40,10 @@ Your profile photo becomes the character's whole head. After picking or taking a
 
    Every shot gets one of **5 poses** (the same on every phone): gun to the temple, **left-handed**, **barrel in the mouth**, **both hands under the chin**, or **to the heart**. The blood, the head jolt and the fall follow the pose.
 
-   **Odds:** every pull is a fresh spin, so the chance is simply **your bullets in 6**, every time (2 bullets = 2/6). Moving bullets and spinning are for show only.
-8. **Bullets move.** Called a liar while telling the truth **3 times** → **−1 bullet** (never below 1). Caught lying **3 times** → **+1 bullet** (up to 5).
+   **Odds:** the chance is **your bullets in 6** (2 bullets = 2/6). Moving bullets and spinning are for show only.
+8. **Bullets move (every mode).**
+   - 🔥 **The gun heats up:** survive a pull (*click*) and you load **+1 bullet** for your next pull (up to 5). The odds climb 1/6 → 2/6 → 3/6…, so on average a player dies within about 3 pulls and the night doesn't drag on.
+   - 🎯 **Catch a liar** with TIPU! → **−1 bullet** (never below 1).
 9. A new round starts with fresh cards. **Last player alive wins.**
 10. **Match highlights** at the end: Sharpest Eye (best bets), Lie Detector (most liars caught), Smooth Liar (most lies nobody called), Worst Poker Face, Honest Soul, Cried Wolf (wrong calls), Lucky Devil (most clicks survived), Grim Reaper (sent most to the grave), Worst Gambler, First Blood and Back Room Champ.
 

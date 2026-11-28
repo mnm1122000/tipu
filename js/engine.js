@@ -7,7 +7,8 @@
 //  - the deck grows with the table: 5 cards per living player, same mix (30% each rank, 10% jokers)
 //  - every pull is a fresh spin: the chance is (your bullets) in 6, every time
 //  - guns hold 2 bullets on big tables (7+ players at the start) so the night doesn't last forever
-//  - wrongly accused 3 times (you told the truth): lose a bullet. Caught lying 3 times: gain a bullet
+//  - the gun heats up: survive a pull (click) and you load +1 bullet for next time (up to 5), so
+//    the odds climb 1/6, 2/6, 3/6... and nights don't drag on. Catch a liar: -1 bullet (never below 1)
 //  - everybody who isn't in the call (alive or dead) bets LIE / TRUTH before the reveal — ghosts too
 //  - optional Devil card: caught on a call, everyone else at the table pulls their trigger
 //  - optional turn timer so ten people don't wait on one slow thinker
@@ -30,7 +31,7 @@ export const TIMERS = [0, 20, 30, 45];
 export const MODES = ['classic', 'party', 'chaos'];
 export const OUTFIT_COUNT = 15;
 export const GUN_KINDS = ['classic', 'nickel', 'gold', 'snub', 'pearl'];
-export const STREAK = 3;           // honest-when-called / caught-lying count that moves a bullet
+export const STREAK = 3;           // (old rule, no longer used: kept for older clients)
 export const READ_STREAK = 2;      // right reads (bets) in a row-ish that take a bullet away
 export const MIN_BULLETS = 1, MAX_BULLETS = 5;
 export const BET_MS = 5500;      // betting window after a TIPU! call
@@ -382,6 +383,12 @@ export class Game {
       this.log(`💥 ${me.name} is dead`);
     } else { st(me).clicks++; this.log(`*click* ${me.name} lives`); }
     this.emit({ type: 'shot', pid, dead, pull: me.pulls, auto });
+    // the gun heats up: every click you survive loads one more bullet for your next pull
+    if (!dead && me.bullets < MAX_BULLETS) {
+      me.bullets++;
+      this.log(`🔥 ${me.name} survived: +1 bullet (${me.bullets} in 6)`);
+      this.emit({ type: 'bullet', pid, delta: 1, bullets: me.bullets, why: 'survived' });
+    }
     if (g.shooters.every((id) => id in g.done)) g.until = now + AFTER_SHOT_MS;
     return { ok: true };
   }
@@ -434,20 +441,12 @@ export class Game {
         if (r.devil) shooters = this.alive().filter((q) => q.id !== r.target).map((q) => q.id);
         else shooters = [r.lie ? r.target : r.caller];
         r.shooters = shooters;
-        const t = this.p(r.target);
-        if (!this.extras()) { /* Classic: bullets never move */ }
-        else if (r.lie) {
-          t.caught++;
-          if (t.caught >= STREAK) {
-            t.caught = 0;
-            if (t.bullets < MAX_BULLETS) { t.bullets++; this.log(`🤥 ${t.name} caught lying ${STREAK} times: +1 bullet`); this.emit({ type: 'bullet', pid: t.id, delta: 1, bullets: t.bullets, why: 'caught' }); }
-          }
-        } else {
-          t.honest++;
-          if (t.honest >= STREAK) {
-            t.honest = 0;
-            if (t.bullets > MIN_BULLETS) { t.bullets--; this.log(`😇 ${t.name} told the truth ${STREAK} times when called: -1 bullet`); this.emit({ type: 'bullet', pid: t.id, delta: -1, bullets: t.bullets, why: 'honest' }); }
-          }
+        // catching a liar is rewarded: the caller unloads a bullet (never below 1)
+        const c = this.p(r.caller);
+        if (r.lie && !r.devil && c && c.alive && c.bullets > MIN_BULLETS) {
+          c.bullets--;
+          this.log(`🎯 ${c.name} caught a liar: -1 bullet (${c.bullets} in 6)`);
+          this.emit({ type: 'bullet', pid: c.id, delta: -1, bullets: c.bullets, why: 'caught-liar' });
         }
         this.log(r.devil ? `😈 The Devil card! Everyone else takes the gun` : r.lie ? `${this.p(r.target).name} lied` : `${this.p(r.target).name} told the truth`);
         this.emit({ type: 'verdict', lie: r.lie, devil: r.devil, shooters, target: r.target, caller: r.caller });
