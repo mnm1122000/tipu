@@ -1,11 +1,11 @@
 // TIPU! — app: screens, host loop, client flow, table animations, the reveal and the gun.
 import { Game, MIN_PLAYERS, MAX_PLAYERS, RANK_NAME, RANK_PLURAL, TIMERS, FLIP_MS, BET_MS, oddsNext, deckMix, HAND, TWISTS, STREAK, handSize, hiddenSize } from './engine.js?v=7';
 import { openIdle } from './idle.js?v=7';
-import { openCrop } from './crop.js?v=7';
+import { openCrop } from './crop.js?v=8';
 import { showSplash, startHomeFx, cylSVG, homeBgHTML, titleHTML } from './home.js?v=7';
 import { Actor, OUTFITS, characterSVG, STYLE_KEYS } from './actor.js?v=7';
 import { GUNS, sideGunSVG } from './gun.js?v=7';
-import * as net from './net.js?v=10';
+import * as net from './net.js?v=11';
 import { sfx, vibrate } from './sfx.js?v=7';
 import { Revolver } from './gun.js?v=7';
 
@@ -96,6 +96,8 @@ function publishPhoto() {
   App.bus.publish('av/' + App.me, App.profile.photo ? { img: App.profile.photo } : null, { retain: true });
 }
 function onAvatar(data, id) {
+  if (data && data.img === App.avatars[id]) return; // same photo again (another broker / reconnect): nothing to redraw
+  if (!data && !(id in App.avatars)) return;
   if (data && typeof data.img === 'string' && data.img.startsWith('data:image/') && data.img.length < 60000) App.avatars[id] = data.img;
   else if (!data) delete App.avatars[id];
   else return;

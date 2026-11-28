@@ -1,6 +1,6 @@
 // TIPU! — photo cropper. Drag to move, pinch / slider / mouse wheel to zoom, so the face sits right in the circle.
 // openCrop(src, prev) resolves { photo, crop } (photo = 200×200 JPEG data URL) or null when cancelled.
-const OUT = 200;
+const OUT = 160; // px; photos travel through public relays, keep them small
 const Z_MIN = 0.5, Z_MAX = 5;
 
 export function openCrop(src, prev = null) {
@@ -107,7 +107,7 @@ export function openCrop(src, prev = null) {
           g.fillRect(0, 0, OUT, OUT);
           const sc = (z * OUT) / Math.min(W, H);
           g.drawImage(img, OUT / 2 + x * OUT - (W * sc) / 2, OUT / 2 + y * OUT - (H * sc) / 2, W * sc, H * sc);
-          done({ photo: c.toDataURL('image/jpeg', 0.75), crop: { z, x, y } });
+          done({ photo: c.toDataURL('image/jpeg', 0.72), crop: { z, x, y } });
         }
       });
     }
